@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+>
+
+<title>BARONI</title>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+}
+
+.app {
+    width: 100%;
+    max-width: 600px;
+    height: 100dvh;
+    background: white;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+}
+
+
+/* ============================= */
+/* HEADER */
+/* ============================= */
+
+.header {
+
+    flex-shrink: 0;
+
+    background: linear-gradient(
+        135deg,
+        #075e70,
+        #06465d
+    );
+
+    color: white;
+
+    padding:
+        calc(12px + env(safe-area-inset-top))
+        16px
+        12px;
+
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.online-count {
+    margin-top: 7px;
+    font-size: 14px;
+}
+
+.online-dot {
+    color: #39ff72;
+}
+
+#users {
+
+    display: flex;
+
+    gap: 7px;
+
+    margin-top: 10px;
+
+    overflow-x: auto;
+
+    scrollbar-width: none;
+}
+
+#users::-webkit-scrollbar {
+    display: none;
+}
+
+.user {
+
+    flex-shrink: 0;
+
+    border: none;
+
+    background: rgba(255,255,255,0.15);
+
+    color: white;
+
+    padding: 7px 11px;
+
+    border-radius: 20px;
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+.user.active {
+
+    background: white;
+
+    color: #075e70;
+}
+
+
+/* ============================= */
+/* TITRE */
+/* ============================= */
+
+#chatTitle {
+
+    flex-shrink: 0;
+
+    min-height: 48px;
+
+    padding: 10px 15px;
+
+    background: #fafafa;
+
+    border-bottom: 1px solid #e5e5e5;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    font-weight: bold;
+}
+
+#backPublic {
+
+    border: none;
+
+    background: #075e70;
+
+    color: white;
+
+    padding: 7px 12px;
+
+    border-radius: 18px;
+
+    cursor: pointer;
+}
+
+
+/* ============================= */
+/* MESSAGES */
+/* ============================= */
+
+#messages {
+
+    flex: 1;
+
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding: 12px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+    background: #f7f7f7;
+}
+
+.message {
+
+    max-width: 82%;
+
+    padding: 9px 12px;
+
+    border-radius: 14px;
+
+    background: white;
+
+    align-self: flex-start;
+
+    word-break: break-word;
+
+    box-shadow:
+        0 1px 2px rgba(0,0,0,0.08);
+}
+
+.message.mine {
+
+    background: #075e70;
+
+    color: white;
+
+    align-self: flex-end;
+
+}
+
+.pseudo {
+
+    font-weight: bold;
+
+    font-size: 13px;
+
+    margin-bottom: 3px;
+}
+
+.text {
+
+    font-size: 15px;
+
+    line-height: 1.4;
+}
+
+.heure {
+
+    font-size: 10px;
+
+    margin-top: 4px;
+
+    opacity: 0.65;
+
+    text-align: right;
+}
+
+
+/* ============================= */
+/* SAISIE */
+/* ============================= */
+
+.input-area {
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    padding:
+        8px
+        10px
+        calc(8px + env(safe-area-inset-bottom));
+
+    background: white;
+
+    border-top: 1px solid #ddd;
+}
+
+#messageInput {
+
+    flex: 1;
+
+    min-width: 0;
+
+    height: 44px;
+
+    padding: 0 16px;
+
+    border:
+        1px solid #d0d0d0;
+
+    border-radius: 23px;
+
+    outline: none;
+
+    background: #f5f5f5;
+
+    font-size: 16px;
+}
+
+#send {
+
+    flex-shrink: 0;
+
+    height: 44px;
+
+    min-width: 76px;
+
+    border: none;
+
+    border-radius: 23px;
+
+    background: #075e70;
+
+    color: white;
+
+    font-weight: bold;
+}
+
+
+/* ============================= */
+/* PETITS ÉCRANS */
+/* ============================= */
+
+@media (max-width: 380px) {
+
+    .message {
+        max-width: 88%;
+    }
+
+    #send {
+        min-width: 65px;
+        padding: 0 10px;
+    }
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="app">
+
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <div class="logo">
+            BARONI
+        </div>
+
+        <div class="online-count">
+
+            <span class="online-dot">●</span>
+
+            <span id="onlineCount">0</span>
+
+            personne(s) en ligne
+
+        </div>
+
+        <div id="users"></div>
+
+    </div>
+
+
+    <!-- TITRE -->
+
+    <div id="chatTitle">
+
+        <span id="chatTitleText">
+            🌐 Discussion publique
+        </span>
+
+        <button
+            id="backPublic"
+            style="display:none;"
+        >
+            Public
+        </button>
+
+    </div>
+
+
+    <!-- MESSAGES -->
+
+    <div id="messages"></div>
+
+
+    <!-- SAISIE -->
+
+    <div class="input-area">
+
+        <input
+            id="messageInput"
+            type="text"
+            placeholder="Écrire un message..."
+            autocomplete="off"
+            enterkeyhint="send"
+        >
+
+        <button id="send">
+            Envoyer
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+// ==================================================
+// SOCKET
+// ==================================================
+
+const socket = io();
+
+
+// ==================================================
+// ÉLÉMENTS
+// ==================================================
+
+const messagesBox =
+    document.getElementById("messages");
+
+const input =
+    document.getElementById("messageInput");
+
+const send =
+    document.getElementById("send");
+
+const onlineCount =
+    document.getElementById("onlineCount");
+
+const usersBox =
+    document.getElementById("users");
+
+const chatTitleText =
+    document.getElementById("chatTitleText");
+
+const backPublic =
+    document.getElementById("backPublic");
+
+
+// ==================================================
+// PSEUDO
+// ==================================================
+
+let pseudo =
+    localStorage.getItem("baroni_pseudo");
+
+
+if (!pseudo) {
+
+    pseudo = prompt(
+        "Quel est ton nom sur BARONI ?"
+    );
+
+    if (
+        !pseudo ||
+        !pseudo.trim()
+    ) {
+
+        pseudo = "Utilisateur";
+
+    }
+
+    pseudo = pseudo.trim();
+
+    localStorage.setItem(
+        "baroni_pseudo",
+        pseudo
+    );
+}
+
+
+// ==================================================
+// ÉTAT DU CHAT
+// ==================================================
+
+let currentChat = "public";
+
+let currentPrivateUser = null;
+
+let currentConversationId = null;
+
+
+// ==================================================
+// ENREGISTRER
+// ==================================================
+
+socket.emit(
+    "register_pseudo",
+    pseudo
+);
+
+
+// ==================================================
+// SAVOIR SI LE MESSAGE EST À NOUS
+// ==================================================
+
+function estMonMessage(message) {
+
+    if (
+        message.senderId &&
+        message.senderId === socket.id
+    ) {
+        return true;
+    }
+
+    if (
+        message.pseudo &&
+        message.pseudo === pseudo
+    ) {
+        return true;
+    }
+
+    if (
+        message.senderPseudo &&
+        message.senderPseudo === pseudo
+    ) {
+        return true;
+    }
+
+    return false;
+}
+
+
+// ==================================================
+// AFFICHER MESSAGE
+// ==================================================
+
+function afficherMessage(message) {
+
+    const div =
+        document.createElement("div");
+
+    div.classList.add("message");
+
+
+    if (
+        estMonMessage(message)
+    ) {
+
+        div.classList.add("mine");
+
+    }
+
+
+    const nom =
+        document.createElement("div");
+
+    nom.classList.add("pseudo");
+
+    nom.textContent =
+        message.pseudo ||
+        message.senderPseudo ||
+        "Utilisateur";
+
+
+    const texte =
+        document.createElement("div");
+
+    texte.classList.add("text");
+
+    texte.textContent =
+        message.text || "";
+
+
+    const heure =
+        document.createElement("div");
+
+    heure.classList.add("heure");
+
+    heure.textContent =
+        message.time || "";
+
+
+    div.appendChild(nom);
+
+    div.appendChild(texte);
+
+    div.appendChild(heure);
+
+    messagesBox.appendChild(div);
+
+
+    messagesBox.scrollTop =
+        messagesBox.scrollHeight;
+}
+
+
+// ==================================================
+// HISTORIQUE PUBLIC
+// ==================================================
+
+socket.on(
+    "chat_history",
+    (messages) => {
+
+        if (
+            currentChat !== "public"
+        ) {
+            return;
+        }
+
+        messagesBox.innerHTML = "";
+
+        messages.forEach(
+            afficherMessage
+        );
+
+    }
+);
+
+
+// ==================================================
+// MESSAGE PUBLIC
+// ==================================================
+
+socket.on(
+    "chat_message",
+    (message) => {
+
+        if (
+            currentChat !== "public"
+        ) {
+            return;
+        }
+
+        afficherMessage(message);
+
+    }
+);
+
+
+// ==================================================
+// UTILISATEURS
+// ==================================================
+
+socket.on(
+    "liste_utilisateurs",
+    (liste) => {
+
+        usersBox.innerHTML = "";
+
+
+        liste.forEach(
+            (nomUtilisateur) => {
+
+                const button =
+                    document.createElement(
+                        "button"
+                    );
+
+
+                button.classList.add(
+                    "user"
+                );
+
+
+                button.textContent =
+                    "● " +
+                    nomUtilisateur;
+
+
+                if (
+                    nomUtilisateur ===
+                    currentPrivateUser
+                ) {
+
+                    button.classList.add(
+                        "active"
+                    );
+
+                }
+
+
+                if (
+                    nomUtilisateur ===
+                    pseudo
+                ) {
+
+                    button.style.opacity =
+                        "0.55";
+
+                }
+
+
+                button.addEventListener(
+                    "click",
+                    () => {
+
+                        if (
+                            nomUtilisateur ===
+                            pseudo
+                        ) {
+                            return;
+                        }
+
+
+                        ouvrirChatPrive(
+                            nomUtilisateur
+                        );
+
+                    }
+                );
+
+
+                usersBox.appendChild(
+                    button
+                );
+
+            }
+        );
+
+
+        onlineCount.textContent =
+            liste.length;
+
+    }
+);
+
+
+// ==================================================
+// OUVRIR PRIVÉ
+// ==================================================
+
+function ouvrirChatPrive(
+    nomUtilisateur
+) {
+
+    currentChat =
+        "private";
+
+    currentPrivateUser =
+        nomUtilisateur;
+
+    currentConversationId =
+        null;
+
+
+    chatTitleText.textContent =
+        "🔒 " +
+        nomUtilisateur;
+
+
+    backPublic.style.display =
+        "block";
+
+
+    input.placeholder =
+        "Message privé à " +
+        nomUtilisateur +
+        "...";
+
+
+    messagesBox.innerHTML = "";
+
+
+    socket.emit(
+        "open_private_chat",
+        nomUtilisateur
+    );
+
+}
+
+
+// ==================================================
+// RETOUR PUBLIC
+// ==================================================
+
+function ouvrirChatPublic() {
+
+    currentChat =
+        "public";
+
+    currentPrivateUser =
+        null;
+
+    currentConversationId =
+        null;
+
+
+    chatTitleText.textContent =
+        "🌐 Discussion publique";
+
+
+    backPublic.style.display =
+        "none";
+
+
+    input.placeholder =
+        "Écrire un message...";
+
+
+    messagesBox.innerHTML = "";
+
+
+    /*
+     * Demander à nouveau
+     * l'historique public.
+     */
+
+    socket.emit(
+        "register_pseudo",
+        pseudo
+    );
+
+}
+
+
+backPublic.addEventListener(
+    "click",
+    ouvrirChatPublic
+);
+
+
+// ==================================================
+// HISTORIQUE PRIVÉ
+// ==================================================
+
+socket.on(
+    "private_history",
+    (data) => {
+
+        if (
+            currentChat !== "private"
+        ) {
+            return;
+        }
+
+
+        if (
+            currentPrivateUser !==
+            data.targetPseudo
+        ) {
+            return;
+        }
+
+
+        currentConversationId =
+            data.conversationId;
+
+
+        messagesBox.innerHTML = "";
+
+
+        data.messages.forEach(
+            afficherMessage
+        );
+
+    }
+);
+
+
+// ==================================================
+// MESSAGE PRIVÉ
+// ==================================================
+
+socket.on(
+    "private_message",
+    (message) => {
+
+
+        /*
+         * Vérifier que le message appartient
+         * à la conversation actuellement ouverte.
+         */
+
+        if (
+            currentChat !== "private"
+        ) {
+            return;
+        }
+
+
+        if (
+            message.conversationId !==
+            currentConversationId
+        ) {
+            return;
+        }
+
+
+        afficherMessage(message);
+
+    }
+);
+
+
+// ==================================================
+// ENVOYER
+// ==================================================
+
+function envoyerMessage() {
+
+    const texte =
+        input.value.trim();
+
+
+    if (!texte) {
+        return;
+    }
+
+
+    // ==============================
+    // PRIVÉ
+    // ==============================
+
+    if (
+        currentChat === "private" &&
+        currentPrivateUser
+    ) {
+
+        socket.emit(
+            "private_message",
+            {
+
+                receiverPseudo:
+                    currentPrivateUser,
+
+                text:
+                    texte
+
+            }
+        );
+
+    }
+
+
+    // ==============================
+    // PUBLIC
+    // ==============================
+
+    else {
+
+        socket.emit(
+            "chat_message",
+            {
+
+                text:
+                    texte
+
+            }
+        );
+
+    }
+
+
+    input.value = "";
+
+    input.focus();
+
+}
+
+
+// ==================================================
+// BOUTON
+// ==================================================
+
+send.addEventListener(
+    "click",
+    envoyerMessage
+);
+
+
+// ==================================================
+// ENTRÉE
+// ==================================================
+
+input.addEventListener(
+    "keydown",
+    (event) => {
+
+        if (
+            event.key === "Enter"
+        ) {
+
+            event.preventDefault();
+
+            envoyerMessage();
+
+        }
+
+    }
+);
+
+
+// ==================================================
+// CONNEXION
+// ==================================================
+
+socket.on(
+    "connect",
+    () => {
+
+        console.log(
+            "Connecté à BARONI :",
+            socket.id
+        );
+
+
+        socket.emit(
+            "register_pseudo",
+            pseudo
+        );
+
+    }
+);
+
+
+// ==================================================
+// DÉCONNEXION
+// ==================================================
+
+socket.on(
+    "disconnect",
+    () => {
+
+        console.log(
+            "Déconnecté de BARONI"
+        );
+
+    }
+);
+
+
+</script>
+
+</body>
+
+</html>

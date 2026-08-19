@@ -1,0 +1,4 @@
+node_modules/
+.env
+messages.json
+private_messages.json
